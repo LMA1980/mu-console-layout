@@ -131,8 +131,12 @@ mod tests {
             base_ref: "main".into(),
             fork_stage: 0,
             pr_state: PrState::Open,
+            pr_number: None,
             last_job: None,
             phase: SidingPhase::Active,
+            live: true,
+            push_count: 1,
+            updated_at_ms: 1_000,
         }
     }
 
@@ -153,9 +157,13 @@ mod tests {
                 ref_name: "main".into(),
                 stage: 0,
                 stage_states: vec![StageState::Running],
+                stage_nodes: vec![Some("node-a".into())],
                 node_id: Some("node-a".into()),
                 node_lost: false,
+                commit_sha: "abc1234".into(),
+                queued_at_ms: 1_000,
             }],
+            push_history: Vec::new(),
             submodules: Vec::new(),
             fabric_rev: 1,
             submodule_bump_pending: false,

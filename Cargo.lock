@@ -34,7 +34,7 @@ dependencies = [
 [[package]]
 name = "mu-console-protocol"
 version = "0.1.1"
-source = "git+https://github.com/LMA1980/mu-console-protocol.git?branch=main#3f5b0e717701da2e78fab35c94abbcb004dfcd1b"
+source = "git+https://github.com/LMA1980/mu-console-protocol.git?branch=main#424810225b99e5a2d28e2a169ceb14604bf5b8a9"
 dependencies = [
  "postcard",
  "serde",
@@ -43,7 +43,7 @@ dependencies = [
 [[package]]
 name = "mu-console-theme"
 version = "0.1.1"
-source = "git+https://github.com/LMA1980/mu-console-theme.git?branch=main#8d585c956c26514b3b15fc53bff8c809d5671c47"
+source = "git+https://github.com/LMA1980/mu-console-theme.git?branch=main#ac83934d0b682df4dc230f4c4810397a67e45f74"
 
 [[package]]
 name = "postcard"

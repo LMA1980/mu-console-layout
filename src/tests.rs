@@ -361,3 +361,95 @@ fn all_eight_areas_map_to_distinct_panel_kinds() {
         assert_eq!(f.panels[0].kind, *kind);
     }
 }
+
+#[test]
+fn responsive_card_grid_matches_theme_and_collapses_below_460() {
+    assert!((CARD_H - 140.0).abs() < EPS);
+    assert!((CARD_H_MIN - 116.0).abs() < EPS);
+    assert!((CARD_MIN_W - 220.0).abs() < EPS);
+    assert!((CARD_TARGET_H - 128.0).abs() < EPS);
+
+    let samples = [
+        (300.0, 400.0, 5.0, 1),
+        (375.0, 667.0, CARD_GAP, 1),
+        (440.0, 800.0, CARD_GAP, 1),
+        (459.9, 400.0, 5.0, 1),
+        (460.0, 400.0, 5.0, 2),
+        (700.0, 400.0, 5.0, 3),
+        (960.0, 400.0, 5.0, 4),
+        (1200.0, 400.0, 5.0, 5),
+        (1500.0, 400.0, 5.0, 6),
+        (2560.0, 1080.0, CARD_GAP, 6),
+    ];
+    for (w, h, gap, expected_cols) in samples {
+        let layout_grid = responsive_card_grid(w, h, gap);
+        let theme_grid = mu_console_theme::responsive_card_grid(w, h, gap);
+        assert_eq!(layout_grid, theme_grid, "parity mismatch for {w}x{h}");
+        assert_eq!(layout_grid.0, expected_cols, "cols mismatch for {w}x{h}");
+        assert!(layout_grid.1 >= 1);
+    }
+    assert_eq!(responsive_card_grid(f64::NAN, -10.0, -2.0), (1, 1));
+}
+
+#[test]
+fn responsive_scorecard_grid_covers_target_viewports() {
+    let cases = [
+        ("phone", 375.0, 667.0, Breakpoint::Phone, 1),
+        ("narrow_resize", 440.0, 800.0, Breakpoint::Phone, 1),
+        ("medium", 800.0, 700.0, Breakpoint::Medium, 2),
+        ("desktop", 1440.0, 900.0, Breakpoint::Wide, 5),
+        ("ultrawide", 2560.0, 1080.0, Breakpoint::Wide, 6),
+    ];
+    for (name, w, h, expected_bp, expected_cols) in cases {
+        for font in &CRT_FONTS {
+            let f = solve(Viewport::new(w, h), SafeArea::ZERO, Area::Ci, font);
+            let label = format!("{name} {w}x{h} {}", font.family);
+            assert_eq!(f.breakpoint, expected_bp, "{label}");
+            assert_no_overflow(&f, &label);
+
+            let crt = f.panels[0].crt;
+            let (cols, rows) = scorecard_grid_dims(crt, f.breakpoint, font);
+            assert_eq!(cols, expected_cols, "{label}: cols");
+            assert!(rows >= 1, "{label}: rows");
+            let cap = scorecard_page_capacity(crt, f.breakpoint, font);
+            assert_eq!(cap, cols * rows, "{label}: capacity");
+
+            let cards = scorecard_cards(crt, f.breakpoint, cap, font);
+            assert_eq!(cards.len(), cap, "{label}: card count");
+            for (i, a) in cards.iter().enumerate() {
+                assert!(inside(&a.plate, &crt), "{label}: card {i} outside crt");
+                assert!(
+                    a.plate.w >= CARD_MIN_W - EPS,
+                    "{label}: card {i} width {} < {CARD_MIN_W}",
+                    a.plate.w
+                );
+                assert!(
+                    a.plate.h >= CARD_H_MIN - EPS && a.plate.h <= CARD_H + EPS,
+                    "{label}: card {i} height {} out of [{CARD_H_MIN}, {CARD_H}]",
+                    a.plate.h
+                );
+                assert!(inside(&a.ci_crt, &a.plate), "{label}: ci_crt outside");
+                assert!(inside(&a.cd_crt, &a.plate), "{label}: cd_crt outside");
+                assert!(!overlap(&a.ci_crt, &a.cd_crt), "{label}: twin CRTs overlap");
+                assert!(
+                    a.ci_grid.cols >= 1 && a.ci_grid.rows >= 1,
+                    "{label}: ci_grid empty"
+                );
+                assert!(
+                    a.cd_grid.cols >= 1 && a.cd_grid.rows >= 1,
+                    "{label}: cd_grid empty"
+                );
+                for b in &cards[i + 1..] {
+                    assert!(!overlap(&a.plate, &b.plate), "{label}: cards overlap");
+                }
+            }
+        }
+    }
+    assert!(scorecard_cards(
+        Rect::new(0.0, 0.0, 800.0, 600.0),
+        Breakpoint::Medium,
+        0,
+        &HURMIT
+    )
+    .is_empty());
+}

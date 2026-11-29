@@ -226,10 +226,21 @@ pub const SUBVIEW_BAR_H: f64 = 36.0;
 pub const SUBVIEW_GAP: f64 = 6.0;
 pub const SUBVIEW_GAP_COMPACT: f64 = 4.0;
 /// Scorecard height inside `CiSubView::Scorecards`.
-pub const CARD_H: f64 = 184.0;
-pub const CARD_H_MIN: f64 = 132.0;
+pub const CARD_H: f64 = 140.0;
+pub const CARD_H_MIN: f64 = 116.0;
 pub const CARD_GAP: f64 = 12.0;
-pub const CARD_MIN_W: f64 = 220.0;
+pub const CARD_MIN_W: f64 = mu_console_theme::CARD_MIN_W;
+pub const CARD_TARGET_H: f64 = mu_console_theme::CARD_TARGET_H;
+
+/// Compute `(cols, rows)` for a responsive card grid inside `(inner_w, inner_h)` with `gap`.
+///
+/// Collapses to `1` column whenever `inner_w < 460.0` and packs `2..=6` columns
+/// on wider viewports using [`CARD_MIN_W`] (`220.0`) and [`CARD_TARGET_H`] (`128.0`),
+/// matching [`mu_console_theme::responsive_card_grid`].
+#[must_use]
+pub fn responsive_card_grid(inner_w: f64, inner_h: f64, gap: f64) -> (usize, usize) {
+    mu_console_theme::responsive_card_grid(inner_w, inner_h, gap)
+}
 /// Phone bottom selector strip height and gap.
 pub const PHONE_NAV_H: f64 = 60.0;
 pub const PHONE_GAP: f64 = 6.0;
@@ -302,36 +313,15 @@ pub fn desktop_card(plate: Rect, font: &CrtFontMetrics) -> Card {
 /// Compute the dynamic `(cols, rows)` grid capacity of twin-CRT scorecards
 /// that fit inside `area` without horizontal truncation or vertical overflow.
 #[must_use]
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    clippy::cast_precision_loss
-)]
 pub fn scorecard_grid_dims(area: Rect, bp: Breakpoint, _font: &CrtFontMetrics) -> (usize, usize) {
     let pad = 12.0;
     let inner = area.inset(pad, pad, pad, pad);
-    let cols = match bp {
-        Breakpoint::Phone => 1,
-        Breakpoint::CompactLandscape => {
-            (((inner.w + CARD_GAP) / (280.0 + CARD_GAP)).floor() as usize).clamp(1, 3)
-        }
-        Breakpoint::Medium => {
-            (((inner.w + CARD_GAP) / (360.0 + CARD_GAP)).floor() as usize).clamp(1, 3)
-        }
-        Breakpoint::Wide => {
-            if inner.w >= 1100.0 {
-                (((inner.w + CARD_GAP) / (415.0 + CARD_GAP)).floor() as usize).clamp(3, 6)
-            } else {
-                2
-            }
-        }
+    let (cols, rows) = responsive_card_grid(inner.w, inner.h, CARD_GAP);
+    let cols = if matches!(bp, Breakpoint::Phone) {
+        1
+    } else {
+        cols
     };
-    let target_row_h = match bp {
-        Breakpoint::CompactLandscape => 122.0,
-        Breakpoint::Phone => 142.0,
-        Breakpoint::Medium | Breakpoint::Wide => 166.0,
-    };
-    let rows = (((inner.h + CARD_GAP) / (target_row_h + CARD_GAP)).floor() as usize).clamp(1, 6);
     (cols.max(1), rows.max(1))
 }
 
@@ -385,26 +375,16 @@ pub fn scorecard_cards(
     let layout_rows = rows.max(grid_rows);
     let pad = 12.0;
     let inner = area.inset(pad, pad, pad, pad);
-    let card_w = ((inner.w - CARD_GAP * (grid_cols.min(count).saturating_sub(1)) as f64)
-        / cols as f64)
+    let card_w = ((inner.w - CARD_GAP * cols.saturating_sub(1) as f64) / cols as f64)
         .floor()
-        .max(120.0);
-    let min_h = match bp {
-        Breakpoint::CompactLandscape => 118.0,
-        _ => CARD_H_MIN,
-    };
-    let avail_h = ((inner.h - CARD_GAP * (layout_rows.saturating_sub(1)) as f64)
+        .max(0.0);
+    let avail_h = ((inner.h - CARD_GAP * layout_rows.saturating_sub(1) as f64)
         / layout_rows as f64)
         .floor()
-        .clamp(min_h, CARD_H);
+        .clamp(CARD_H_MIN, CARD_H);
     let spec = match bp {
         Breakpoint::Wide | Breakpoint::Medium => CARD_GRID,
         Breakpoint::CompactLandscape | Breakpoint::Phone => phone_grid(CARD_GRID, 14.0),
-    };
-    let (top_inset, bottom_inset) = if avail_h < 142.0 {
-        (28.0, 8.0)
-    } else {
-        (34.0, 10.0)
     };
     (0..count)
         .map(|idx| {
@@ -414,8 +394,8 @@ pub fn scorecard_cards(
             let y = inner.y + row as f64 * (avail_h + CARD_GAP);
             card(
                 Rect::new(x, y, card_w, avail_h),
-                top_inset,
-                bottom_inset,
+                28.0,
+                8.0,
                 10.0,
                 8.0,
                 spec,

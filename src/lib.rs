@@ -11,6 +11,7 @@
 //! every target viewport and both CRT fonts.
 #![forbid(unsafe_code)]
 
+pub mod a11y;
 pub mod grid;
 pub mod trainway;
 

@@ -25,7 +25,7 @@ checksum = "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d"
 
 [[package]]
 name = "mu-console-layout"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "mu-console-protocol",
  "mu-console-theme",
@@ -33,8 +33,8 @@ dependencies = [
 
 [[package]]
 name = "mu-console-protocol"
-version = "0.1.2"
-source = "git+https://github.com/LMA1980/mu-console-protocol.git?branch=main#cbc961d1886ee93483c0a6c9e884e98dcb8808e4"
+version = "0.1.3"
+source = "git+https://github.com/LMA1980/mu-console-protocol.git?branch=main#2eddd47138af2030e725ba807e2eea54341f5e2b"
 dependencies = [
  "postcard",
  "serde",
@@ -42,8 +42,8 @@ dependencies = [
 
 [[package]]
 name = "mu-console-theme"
-version = "0.1.2"
-source = "git+https://github.com/LMA1980/mu-console-theme.git?branch=main#855d984ffe5345456759eeea26bb8886dc5f1680"
+version = "0.1.3"
+source = "git+https://github.com/LMA1980/mu-console-theme.git?branch=main#2bc784c0492975dd8b94c3181fcb4195d536c2c3"
 
 [[package]]
 name = "postcard"

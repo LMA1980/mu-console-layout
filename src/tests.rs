@@ -315,6 +315,7 @@ fn visual_viewport_mapping_and_routes() {
         submodule: None,
         branch: None,
         job: None,
+        job_str: None,
         trace_id: None,
         filter: None,
     };
@@ -349,6 +350,7 @@ fn all_eight_areas_map_to_distinct_panel_kinds() {
             submodule: None,
             branch: None,
             job: None,
+            job_str: None,
             trace_id: None,
             filter: None,
         };
